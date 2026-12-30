@@ -2,11 +2,13 @@ name: Clinic checks
 on:
   push:
   pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   verify:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     services:
       postgres:
         image: postgres:16
@@ -34,8 +36,12 @@ jobs:
       - run: npm audit --audit-level=high
       - run: npm run lint
       - run: npm run typecheck
-      - run: npm test
-      - run: npm run migrate
+      - name: Apply migrations to the disposable PostgreSQL 16 service
+        run: npm run migrate
+      - name: Run the complete suite with the native PostgreSQL driver
+        env:
+          TEST_BACKEND: postgres16
+        run: npm test
       - run: npm run build
       - run: npx playwright install --with-deps
       - run: |
