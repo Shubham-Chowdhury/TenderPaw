@@ -12,3 +12,8 @@
 ## Next verification
 
 Use Figma for the approved visual language and responsive prototypes. Use Superpowers planning, test-driven development, debugging, review and verification as applicable. Use Playwright and Chrome DevTools against the running site. Record test evidence, open issues and limitations in TESTING.md and PROJECT_STATUS.md.
+## Implementation
+
+Figma file creation, design-system discovery, generated imagery and auto-layout produced the desktop and mobile homepage, visit form and reception mockup. Figma AI credits were used. Original imagery and optimized variants are stored locally. The Figma file is https://www.figma.com/design/SY6HXUbs80rl0XVKLaUgvs.
+
+Superpowers planning, test-driven development and verification informed the implementation. Context7 and installed Next.js guides informed the framework, authentication and migration work. PowerShell, Git, npm, TypeScript, ESLint, Vitest, PGlite, Sharp, Playwright and Chrome DevTools supported the build and checks. Browser tools generated session logs outside G: automatically. Project source and manually saved development artifacts are in G:. See TESTING.md for measured results.
