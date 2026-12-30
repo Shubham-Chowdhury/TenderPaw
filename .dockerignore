@@ -1,0 +1,10 @@
+node_modules
+.git
+.next
+.local
+.npm-cache
+.browsers
+.tmp
+.env*
+test-results
+playwright-report

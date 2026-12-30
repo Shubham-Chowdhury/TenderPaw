@@ -1,0 +1,44 @@
+name: Clinic checks
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: clinic_test
+          POSTGRES_USER: clinic
+          POSTGRES_PASSWORD: local-test-only
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U clinic" --health-interval 5s
+          --health-timeout 5s --health-retries 10
+    env:
+      APP_ORIGIN: http://127.0.0.1:3100
+      DATABASE_URL: postgresql://clinic:local-test-only@127.0.0.1:5432/clinic_test
+      RETENTION_DAYS: "30"
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: echo "BETTER_AUTH_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
+      - run: npm ci
+      - run: npm audit --audit-level=high
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run migrate
+      - run: npm run build
+      - run: npx playwright install --with-deps
+      - run: |
+          npm start -- -H 127.0.0.1 -p 3100 &
+          for attempt in {1..30}; do curl -fsS "$APP_ORIGIN/en" -o /dev/null && break; sleep 2; done
+          npm run e2e
