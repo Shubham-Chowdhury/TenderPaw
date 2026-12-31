@@ -1,5 +1,6 @@
 import {locales,displayPhone,phone} from "@/lib/clinic"
 import {notFound} from "next/navigation"
+export const metadata={robots:{index:false,follow:false}}
 export default async function Received({params}:{params:Promise<{locale:string}>}){
   const {locale}=await params
   if(!locales.includes(locale))notFound()

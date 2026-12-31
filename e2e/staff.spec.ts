@@ -69,7 +69,7 @@ test("reception enrollment, callback confirmation and sign out",async({page})=>{
     const record=page.locator("details").filter({hasText:pet}).first()
     await record.locator("summary").click()
     await record.getByLabel("Update status").selectOption("confirmed")
-    await record.getByLabel("Confirmed time").fill(new Date(Date.now()+7*86400000).toISOString().slice(0,10)+"T14:00")
+    await record.getByLabel("Confirmed time").fill(new Date(Date.now()+8*86400000).toISOString().slice(0,10)+"T14:00")
     await record.getByRole("button",{name:"Save status"}).click()
     await expect(page.getByRole("status")).toContainText("Request updated")
     await page.getByRole("button",{name:"Sign out"}).click()

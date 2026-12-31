@@ -2,7 +2,8 @@ import {createHmac} from "node:crypto"
 import {isIP} from "node:net"
 import {sql} from "drizzle-orm"
 import {db} from "./auth.mjs"
-import {inHours,parseRequest} from "./requests"
+import {parseRequest} from "./requests"
+import {isOpen} from "./data"
 import {origin,locales} from "./clinic"
 import {ZodError} from "zod"
 
@@ -41,13 +42,7 @@ export async function submit(request:Request,kind:"appointment"|"contact"){
     if(!Number.isInteger(days)||days<1||days>3650)return fail(503)
     const result=await db.transaction(async tx=>{
       if(data.date&&data.time){
-        const hours=await tx.execute<{opens:string|null,closes:string|null}>(sql`
-          SELECT to_char(opens,'HH24:MI') opens,to_char(closes,'HH24:MI') closes FROM (
-            SELECT opens,closes,0 priority FROM exceptions WHERE day=${data.date}::date
-            UNION ALL SELECT opens,closes,1 FROM schedule WHERE weekday=extract(dow from ${data.date}::date)
-          ) times ORDER BY priority LIMIT 1`)
-        const h=hours.rows[0]
-        if(!h||!inHours(data.time,h.opens,h.closes))return fail(422,"time")
+        if(!await isOpen(tx,data.date,data.time))return fail(422,"time")
         if(data.service){
           const approved=await tx.execute(sql`SELECT id FROM revisions WHERE section='services' AND published AND locale=${locale} AND title=${data.service}`)
           if(!approved.rows.length)return fail(422,"service")

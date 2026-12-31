@@ -46,9 +46,14 @@ jobs:
         env:
           RECOVERY_CONTAINER: ${{ job.services.postgres.id }}
         run: node scripts/recovery-drill.mjs
-      - run: npm run build
+      - name: Build the production image locally
+        run: docker build --tag tenderpaw-ci .
       - run: npx playwright install --with-deps
-      - run: |
-          npm start -- -H 127.0.0.1 -p 3100 &
-          for attempt in {1..30}; do curl -fsS "$APP_ORIGIN/en" -o /dev/null && break; sleep 2; done
+      - name: Verify the standalone image with all browser projects
+        run: |
+          docker run --rm --detach --name tenderpaw-ci --network host \
+            -e HOSTNAME=127.0.0.1 -e PORT=3100 -e APP_ORIGIN -e DATABASE_URL \
+            -e BETTER_AUTH_SECRET -e RETENTION_DAYS tenderpaw-ci
+          trap 'docker stop tenderpaw-ci >/dev/null' EXIT
+          curl --retry 30 --retry-connrefused --retry-delay 1 --fail --silent --show-error "$APP_ORIGIN/api/health"
           npm run e2e

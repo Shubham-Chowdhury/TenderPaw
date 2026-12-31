@@ -78,6 +78,7 @@ describe("database-backed requests",()=>{
     const confirmed=request.date+"T14:00"
     const update={id:saved.id,version:saved.version,state:"confirmed",confirmed}
     expect(await changeRequest("test-reception",{...update,confirmed:"2030-02-30T14:00"})).toBe(false)
+    expect(await changeRequest("test-reception",{...update,confirmed:request.date+"T20:00"})).toBe(false)
     expect(await changeRequest("test-reception",update)).toBe(true)
     expect(await changeRequest("test-reception",{...update,state:"cancelled"})).toBe(false)
     const [record]=await inbox("test-reception","confirmed",0)
@@ -93,6 +94,8 @@ describe("database-backed requests",()=>{
     expect((await post({...request,time:"20:00"})).status).toBe(422)
     await pool.query("insert into exceptions(day) values ($1)",[request.date])
     expect((await post({...request,key:randomUUID()})).status).toBe(422)
+    const {rows:[saved]}=await pool.query("SELECT id,version FROM requests WHERE retry_key=$1",[request.key])
+    expect(await changeRequest("test-reception",{...saved,state:"confirmed",confirmed:request.date+"T15:00"})).toBe(false)
   })
   it("rejects a service without a published revision",async()=>{
     const date=new Date(Date.now()+86400000*6).toISOString().slice(0,10)

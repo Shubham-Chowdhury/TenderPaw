@@ -20,11 +20,12 @@ async function pageData(params:Params["params"]){
   return {locale,section,entry,entries,as:locale==="as",url:"/"+[locale,...path].join("/")}
 }
 export async function generateMetadata({params}:Params):Promise<Metadata>{
-  const {section,entry,as,url}=await pageData(params)
+  const {section,entry,entries,as,url}=await pageData(params)
+  const empty=["services","doctors","journal","gallery","stories"].includes(section)&&!entries.some(e=>e.section===section)
   const title=(entry?.title||labels[section]?.[as?1:0]||"Veterinary care at Zoo Road Tiniali")+" | TenderPaws Vet Clinic, Guwahati"
   const description=entry?.body.slice(0,150)|| (as?"গুৱাহাটীৰ জু ৰোড তিনিআলিত টেণ্ডাৰপজ পশু চিকিৎসালয়।":"Visit TenderPaws Vet Clinic near Zoo Road Tiniali, Guwahati. Call "+displayPhone+" for enquiries.")
   const languages=Object.fromEntries(locales.map(l=>[l,url.replace(/^\/[^/]+/,"/"+l)]))
-  return {title,description,alternates:{canonical:url,languages:entry?undefined:languages},openGraph:{title,description,url,images:["/hero-1280.webp"]},robots:{index:process.env.PUBLIC_INDEXING==="true",follow:true}}
+  return {title,description,alternates:{canonical:url,languages:entry?undefined:languages},openGraph:{title,description,url,images:["/hero-1280.webp"]},robots:{index:process.env.PUBLIC_INDEXING==="true"&&!empty,follow:true}}
 }
 export default async function PublicPage({params}:Params){
   const {locale,section,entry,entries,as,url}=await pageData(params)
