@@ -1,3 +1,4 @@
+import Image from "next/image"
 import {notFound} from "next/navigation"
 import {randomUUID} from "node:crypto"
 import {address,phone,displayPhone,directions,origin,labels,locales} from "@/lib/clinic"
@@ -42,7 +43,7 @@ export default async function PublicPage({params}:Params){
     [t("What if I need help urgently?","জৰুৰী সহায়ৰ প্ৰয়োজন হ’লে কি কৰিম?"),t("Call the clinic directly to check availability. Online enquiries are reviewed by reception.","উপলব্ধতা জানিবলৈ পোনপটীয়াকৈ ক্লিনিকলৈ ফোন কৰক।")]
   ]
   const questions=<div>{faq.map(([q,a])=><details className="faq" key={q}><summary>{q}</summary><p>{a}</p></details>)}</div>
-  const listing=(s:string)=>entries.filter(e=>e.section===s).map(e=><article className="card" key={e.id}>{e.has_image&&<img loading="lazy" width="640" height="480" src={"/api/media/"+e.id} alt={e.alt_text}/>}<h3><a href={base+"/"+s+"/"+e.slug}>{e.title} ↗</a></h3><p>{e.body.slice(0,150)}</p></article>)
+  const listing=(s:string)=>entries.filter(e=>e.section===s).map(e=><article className="card" key={e.id}>{e.has_image&&<Image unoptimized loading="lazy" width="640" height="480" src={"/api/media/"+e.id} alt={e.alt_text}/>}<h3><a href={base+"/"+s+"/"+e.slug}>{e.title} ↗</a></h3><p>{e.body.slice(0,150)}</p></article>)
   const location=<div className="stack"><h2>{t("Find us in Guwahati","গুৱাহাটীত আমাৰ ঠিকনা")}</h2><p>{address}</p><p>{hoursText}</p><div className="actions">{map}{call}</div></div>
   const content:Record<string,React.ReactNode>={
     about:<div className="prose"><p>{t("TenderPaws Vet Clinic is a neighbourhood veterinary practice at Zoo Road Tiniali in Guwahati. For a visit, send your preferred time and reception will call you back.","গুৱাহাটীৰ জু ৰোড তিনিআলিত টেণ্ডাৰপজ পশু চিকিৎসালয় অৱস্থিত। সাক্ষাতৰ বাবে পছন্দৰ সময় জনাওক। আমি আপোনালৈ ফোন কৰিম।")}</p>{location}{links(["doctors","gallery","stories"])}</div>,
@@ -70,7 +71,7 @@ export default async function PublicPage({params}:Params){
       <section className="wrap page">{["services","doctors","stories","gallery","journal"].filter(s=>entries.some(e=>e.section===s)).map(s=><div key={s}><h2>{title(s)}</h2>{listing(s)}</div>)}<div className="grid2"><div><h2>{title("faq")}</h2>{questions}</div>{location}</div></section>
       <script type="application/ld+json" dangerouslySetInnerHTML={{__html:JSON.stringify(schema).replace(/</g,"\\u003c")}}/>
       </>:<section className="wrap page"><p className="eyebrow">TenderPaws · Guwahati</p><h1>{entry?.title||title(section)}</h1>
-        {entry?<article className="prose">{entry.has_image&&<img width="800" height="600" src={"/api/media/"+entry.id} alt={entry.alt_text}/>}<p>{entry.body}</p><a href={base+"/"+section}>{title(section)}</a></article>:<>{content[section]}{listing(section)}
+        {entry?<article className="prose">{entry.has_image&&<Image unoptimized width="800" height="600" src={"/api/media/"+entry.id} alt={entry.alt_text}/>}<p>{entry.body}</p><a href={base+"/"+section}>{title(section)}</a></article>:<>{content[section]}{listing(section)}
         {!content[section]&&!entries.some(e=>e.section===section)&&<p>{t("For more information, please call reception.","অধিক তথ্যৰ বাবে ক্লিনিকলৈ ফোন কৰক।")} {call}</p>}</>}
         {section!=="appointments"&&<div className="actions mt-8">{book}</div>}</section>}
     </main>

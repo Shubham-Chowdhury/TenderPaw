@@ -1,4 +1,4 @@
-export default {
+const nextConfig = {
   poweredByHeader: false,
   webpack(config) { config.cache = false; return config },
   output: "standalone",
@@ -12,3 +12,5 @@ export default {
     ]}]
   }
 }
+
+export default nextConfig
