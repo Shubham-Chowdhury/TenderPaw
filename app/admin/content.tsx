@@ -62,11 +62,11 @@ export async function ContentManager({user}:{user:{roles:string[]}}){
   const rows=content?(await db.execute<Entry>(sql`SELECT id,section,slug,locale,title,body,medical,clinical_by,language_by,published,withdrawn,rights_ref,media IS NOT NULL has_image FROM revisions WHERE NOT withdrawn ORDER BY created DESC LIMIT 100`)).rows:[]
   return <>
     {has("admin")&&<details className="card"><summary>Clinic hours</summary>{(await hours()).map(h=><form key={h.weekday} action={edit} className="card">
-      <input type="hidden" name="day" value={h.weekday}/><h3>{["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][h.weekday]}</h3>
+      <input type="hidden" name="day" value={h.weekday}/><h2>{["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"][h.weekday]}</h2>
       <div className="fields"><label>Opens<input type="time" name="opens" defaultValue={h.opens||""}/></label><label>Closes<input type="time" name="closes" defaultValue={h.closes||""}/></label></div>
       <label className="consent"><input type="checkbox" name="closed" defaultChecked={!h.opens}/>Closed</label><button name="action" value="hours">Save hours</button>
     </form>)}
-      <form action={edit} className="card"><h3>Holiday or special hours</h3>
+      <form action={edit} className="card"><h2>Holiday or special hours</h2>
         <label>Date<input type="date" name="date" required/></label>
         <div className="fields"><label>Opens<input type="time" name="opens"/></label><label>Closes<input type="time" name="closes"/></label></div>
         <label className="consent"><input type="checkbox" name="closed" defaultChecked/>Closed</label>

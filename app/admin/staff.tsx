@@ -32,7 +32,7 @@ export async function StaffManager({actor}:{actor:string}){
   const rows=await db.execute<{id:string,name:string,roles:string[],active:boolean}>(sql`SELECT staff.id,u.name,roles,active FROM staff JOIN "user" u ON u.id=staff.id ORDER BY u.name`)
   const events=await db.execute<{id:string,action:string,at:string}>(sql`SELECT id,action,to_char(at AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD HH24:MI') as at FROM audit ORDER BY id DESC LIMIT 30`)
   return <>
-    <details className="card"><summary>Staff permissions</summary>{rows.rows.map(row=><div key={row.id} className="card"><h3>{row.name}</h3>
+    <details className="card"><summary>Staff permissions</summary>{rows.rows.map(row=><div key={row.id} className="card"><h2>{row.name}</h2>
       {row.id===actor?<p>Your roles · {row.roles.join(", ")}</p>:<form action={access}>
         <input name="id" type="hidden" value={row.id}/>
         {roles.map(role=><label className="consent" key={role}><input type="checkbox" name="roles" value={role} defaultChecked={row.roles.includes(role)}/>{role}</label>)}

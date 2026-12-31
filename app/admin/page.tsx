@@ -40,6 +40,7 @@ export default async function Admin({searchParams}:{searchParams:Promise<Record<
     {Object.hasOwn(updates,query.updated)&&<p role="status">{updates[query.updated]}</p>}
     {query.roleError&&<p role="alert" className="error">{query.roleError==="self"?"You cannot change your own roles.":"Select at least one role before saving."}</p>}
     {query.conflict&&<p role="alert" className="error">Check the confirmed time or refresh the request before trying again.</p>}
+    {!reception&&<h1>Staff dashboard</h1>}
     {reception&&<section>
       <h1>Reception</h1>
       <div className="links"><Link href="/admin">All requests</Link>{metrics.map(m=><a key={m.state} href={"/admin?state="+m.state}>{m.state} ({m.count})</a>)}</div>
