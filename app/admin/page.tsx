@@ -11,6 +11,12 @@ import {db} from "@/lib/auth.mjs"
 import {sql} from "drizzle-orm"
 import {ContentManager} from "./content"
 
+const updates:Record<string,string>={
+  "1":"Request updated.", staff:"Staff permissions saved. Previous sessions revoked.",
+  hours:"Clinic hours saved.", exception:"Special hours saved.", draft:"Draft saved.",
+  clinical:"Medical copy approved.", language:"Translation approved.",
+  publish:"Content published.", withdraw:"Content withdrawn."
+}
 async function update(form:FormData){
   "use server"
   const user=await staff(await headers())
@@ -31,7 +37,8 @@ export default async function Admin({searchParams}:{searchParams:Promise<Record<
     <div className="row"><Link className="brand" href="/admin">TenderPaws</Link><span>{user.name}</span>
       <Logout/>
     </div>
-    {query.updated&&<p role="status">Request updated.</p>}
+    {Object.hasOwn(updates,query.updated)&&<p role="status">{updates[query.updated]}</p>}
+    {query.roleError&&<p role="alert" className="error">{query.roleError==="self"?"You cannot change your own roles.":"Select at least one role before saving."}</p>}
     {query.conflict&&<p role="alert" className="error">Check the confirmed time or refresh the request before trying again.</p>}
     {reception&&<section>
       <h1>Reception</h1>

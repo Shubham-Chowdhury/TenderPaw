@@ -54,7 +54,7 @@ async function edit(form:FormData){
     }
     await tx.execute(sql`INSERT INTO audit(actor,action,target) VALUES (${user.id},${"content."+action},${id})`)
   })
-  redirect("/admin?updated=1")
+  redirect("/admin?updated="+String(action))
 }
 export async function ContentManager({user}:{user:{roles:string[]}}){
   const has=(r:string)=>user.roles.includes(r)

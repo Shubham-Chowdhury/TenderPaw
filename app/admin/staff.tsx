@@ -11,9 +11,11 @@ async function access(form:FormData){
   const user=await staff(await headers())
   if(!user?.roles.includes("admin"))redirect("/admin/login")
   const target=z.string().min(1).max(100).parse(form.get("id"))
-  const permissions=z.array(z.enum(roles)).min(1).parse(form.getAll("roles"))
+  const selection=z.array(z.enum(roles)).min(1).safeParse(form.getAll("roles"))
+  if(!selection.success)redirect("/admin?roleError=1")
+  const permissions=selection.data
   const active=form.has("active")
-  if(user.id===target)redirect("/admin?conflict=1")
+  if(user.id===target)redirect("/admin?roleError=self")
   await db.transaction(async tx=>{
     await tx.execute(sql`SELECT id FROM staff WHERE active AND 'admin'=ANY(roles) ORDER BY id FOR UPDATE`)
     const allowed=await tx.execute(sql`SELECT id FROM staff WHERE active AND 'admin'=ANY(roles) AND id=${user.id}`)
@@ -23,7 +25,7 @@ async function access(form:FormData){
     await tx.execute(sql`DELETE FROM session WHERE "userId"=${target}`)
     await tx.execute(sql`INSERT INTO audit(actor,action,target) VALUES (${user.id},'staff.access',${target})`)
   })
-  redirect("/admin?updated=1")
+  redirect("/admin?updated=staff")
 }
 
 export async function StaffManager({actor}:{actor:string}){
