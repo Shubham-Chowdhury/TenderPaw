@@ -11,6 +11,16 @@ function decode(secret:string){
   return Uint8Array.from(bits.match(/.{8}/g)!.map(x=>parseInt(x,2)))
 }
 const provision=betterAuth({...settings,rateLimit:{...settings.rateLimit,storage:"database"},emailAndPassword:{enabled:true,disableSignUp:false}})
+async function signInWithRetry(send:()=>Promise<{status():number,headers():Record<string,string>}>){
+  let response=await send()
+  if(response.status()===429){
+    const seconds=Number(response.headers()["x-retry-after"]||10)
+    await new Promise(resolve=>setTimeout(resolve,(seconds+1)*1000))
+    response=await send()
+  }
+  expect(response.status()).toBe(200)
+}
+
 async function enroll(page:Page,roles:string[]){
   const name="Test "+randomUUID().slice(0,8)
   const email=randomUUID()+"@example.invalid"
@@ -25,20 +35,13 @@ async function enroll(page:Page,roles:string[]){
     await page.getByRole("button",{name:"Sign in"}).click()
     return response
   }
-  let result=await signIn()
-  if(result.status()===429){
-    const delay=Number(result.headers()["x-retry-after"]||10)
-    await new Promise(resolve=>setTimeout(resolve,(delay+1)*1000))
-    result=await signIn()
-  }
-  expect(result.status()).toBe(200)
+  await signInWithRetry(signIn)
   await expect(page.getByRole("button",{name:"Set up authenticator"})).toBeVisible()
   expect((await page.request.get("/api/admin/requests")).status()).toBe(401)
   const pending=roles.length===1&&roles[0]==="reception"?await page.context().browser()!.newContext({baseURL:process.env.APP_ORIGIN}):null
   try{
     if(pending){
-      const login=await pending.request.post("/api/auth/sign-in/email",{headers:{origin:process.env.APP_ORIGIN!},data:{email,password}})
-      expect(login.status()).toBe(200)
+      await signInWithRetry(()=>pending.request.post("/api/auth/sign-in/email",{headers:{origin:process.env.APP_ORIGIN!},data:{email,password}}))
     }
     await page.getByLabel("Password").fill(password)
     await page.getByRole("button",{name:"Set up authenticator"}).click()
