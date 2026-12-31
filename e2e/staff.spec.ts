@@ -1,4 +1,5 @@
-import {test,expect} from "@playwright/test"
+import {test,expect,type Page} from "@playwright/test"
+import sharp from "sharp"
 import {randomUUID} from "node:crypto"
 import {betterAuth} from "better-auth"
 import {createOTP} from "@better-auth/utils/otp"
@@ -9,28 +10,38 @@ function decode(secret:string){
   const bits=secret.replace(/=/g,"").split("").map(c=>digits.indexOf(c).toString(2).padStart(5,"0")).join("")
   return Uint8Array.from(bits.match(/.{8}/g)!.map(x=>parseInt(x,2)))
 }
-test("reception enrollment, callback confirmation and sign out",async({page})=>{
-  page.on("response",res=>{if(res.url().includes("/api/auth/"))console.log("Authentication status",res.status())})
+const provision=betterAuth({...settings,rateLimit:{...settings.rateLimit,storage:"database"},emailAndPassword:{enabled:true,disableSignUp:false}})
+async function enroll(page:Page,roles:string[]){
+  const name="Test "+randomUUID().slice(0,8)
   const email=randomUUID()+"@example.invalid"
   const password=randomUUID()
-  const provision=betterAuth({...settings,rateLimit:{...settings.rateLimit,storage:"database"},emailAndPassword:{enabled:true,disableSignUp:false}})
-  const {user}=await provision.api.signUpEmail({body:{name:"Test Reception",email,password}})
+  const {user}=await provision.api.signUpEmail({body:{name,email,password}})
+  await pool.query("INSERT INTO staff(id,roles) VALUES($1,$2)",[user.id,roles])
+  await page.goto("/admin/login")
+  await page.getByLabel("Email").fill(email)
+  await page.getByLabel("Password").fill(password)
+  await page.getByRole("button",{name:"Sign in"}).click()
+  await expect(page.getByRole("button",{name:"Set up authenticator"})).toBeVisible()
+  expect((await page.request.get("/api/admin/requests")).status()).toBe(401)
+  await page.getByLabel("Password").fill(password)
+  await page.getByRole("button",{name:"Set up authenticator"}).click()
+  await expect(page.locator("code")).toBeVisible()
+  const secret=await page.locator("code").innerText()
+  await page.getByLabel("Authenticator code").fill(await createOTP(decode(secret)).totp())
+  await page.getByRole("button",{name:"Verify code"}).click()
+  await expect(page.getByRole("button",{name:"Sign out"})).toBeVisible()
+  return user
+}
+test.afterAll(async()=>{await pool.end()})
+test("reception enrollment, callback confirmation and sign out",async({page})=>{
+  const user=await enroll(page,["reception"])
   try{
-    await pool.query("INSERT INTO staff(id,roles) VALUES($1,ARRAY['reception'])",[user.id])
+    await expect(page.getByText("Staff permissions")).toHaveCount(0)
+    await expect(page.getByText("New content revision")).toHaveCount(0)
+    expect((await page.request.get("/api/admin/media/"+randomUUID())).status()).toBe(403)
     const pet="Test"+randomUUID().slice(0,6)
     await pool.query("INSERT INTO requests(retry_key,fingerprint,kind,name,phone,pet,animal,preferred,expires_at) VALUES($1,$2,$3,$4,$5,$6,$7,now()+interval '1 day',now()+interval '30 days')",[randomUUID(),"test","appointment","Test","+919000000000",pet,"Dog"])
-    await page.goto("/admin/login")
-    await page.getByLabel("Email").fill(email)
-    await page.getByLabel("Password").fill(password)
-    await page.getByRole("button",{name:"Sign in"}).click()
-    await expect(page.getByRole("button",{name:"Set up authenticator"})).toBeVisible()
-    expect((await page.request.get("/api/admin/requests")).status()).toBe(401)
-    await page.getByLabel("Password").fill(password)
-    await page.getByRole("button",{name:"Set up authenticator"}).click()
-    await expect(page.locator("code")).toBeVisible()
-    const secret=await page.locator("code").innerText()
-    await page.getByLabel("Authenticator code").fill(await createOTP(decode(secret)).totp())
-    await page.getByRole("button",{name:"Verify code"}).click()
+    await page.reload()
     await expect(page.getByRole("heading",{name:"Reception"})).toBeVisible()
     const record=page.locator("details").filter({hasText:pet}).first()
     await record.locator("summary").click()
@@ -42,6 +53,89 @@ test("reception enrollment, callback confirmation and sign out",async({page})=>{
     await expect.poll(async()=>(await page.request.get("/api/admin/requests")).status()).toBe(401)
   }finally{
     await pool.query('DELETE FROM "user" WHERE id=$1',[user.id])
-    await pool.end()
+  }
+})
+
+test("admin changes roles and revokes the editor session",async({page,browser})=>{
+  const admin=await enroll(page,["admin"])
+  const editorPage=await browser.newPage()
+  const editor=await enroll(editorPage,["editor"])
+  try{
+    await expect(editorPage.getByText("New content revision")).toBeVisible()
+    await expect(editorPage.getByText("Clinic hours")).toHaveCount(0)
+    expect((await editorPage.request.get("/api/admin/requests")).status()).toBe(403)
+    await expect(page.getByText("New content revision")).toHaveCount(0)
+    await expect(page.getByText("Clinic hours")).toBeVisible()
+    await page.getByText("Clinic hours").click()
+    const exception=page.locator("form").filter({hasText:"Save exception"})
+    const day=new Date(Date.now()+21*86400000).toISOString().slice(0,10)
+    await exception.getByLabel("Date").fill(day)
+    await exception.getByRole("button",{name:"Save exception"}).click()
+    await expect.poll(async()=>(await pool.query("SELECT opens FROM exceptions WHERE day=$1",[day])).rows).toEqual([{opens:null}])
+    await pool.query("DELETE FROM exceptions WHERE day=$1",[day])
+    await page.getByText("Staff permissions").click()
+    const card=page.locator("div.card").filter({hasText:editor.name})
+    await card.getByLabel("editor").uncheck()
+    await card.getByLabel("reception").check()
+    await card.getByRole("button",{name:"Save and revoke sessions"}).click()
+    await expect(page.getByRole("status")).toBeVisible()
+    expect((await editorPage.request.get("/api/admin/requests")).status()).toBe(401)
+    await editorPage.goto("/admin")
+    await expect(editorPage).toHaveURL(/admin\/login/)
+    const {rows:[record]}=await pool.query("SELECT roles,active FROM staff WHERE id=$1",[editor.id])
+    expect(record).toEqual({roles:["reception"],active:true})
+    if(!await card.getByLabel("Active").isVisible())await page.getByText("Staff permissions").click()
+    await card.getByLabel("Active").uncheck()
+    await card.getByRole("button",{name:"Save and revoke sessions"}).click()
+    await expect.poll(async()=>(await pool.query("SELECT active FROM staff WHERE id=$1",[editor.id])).rows[0].active).toBe(false)
+  }finally{
+    await editorPage.close()
+    await pool.query('DELETE FROM "user" WHERE id=ANY($1::text[])',[[admin.id,editor.id]])
+  }
+})
+
+test("review, publish and withdraw a service and its image",async({page,request})=>{
+  const user=await enroll(page,["editor","veterinarian","publisher","translator"])
+  const slug="test-"+randomUUID()
+  const title="Service "+slug
+  const url="/en/services/"+slug
+  try{
+    await page.setViewportSize({width:360,height:800})
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(360)
+    await page.getByText("New content revision").click()
+    const form=page.locator("form").filter({hasText:"Save draft"})
+    await form.getByLabel("URL slug").fill(slug)
+    await form.getByLabel("Title").fill(title)
+    await form.getByLabel("Content",{exact:true}).fill("Synthetic service description")
+    await form.getByLabel("Image description").fill("Test photo")
+    await form.getByLabel("Permission record reference").fill("Synthetic fixture")
+    const image=await sharp({create:{width:16,height:16,channels:3,background:"white"}}).png().toBuffer()
+    await form.locator('input[type=file]').setInputFiles({name:"test.png",mimeType:"image/png",buffer:image})
+    await form.getByRole("button",{name:"Save draft"}).click()
+    const entry=page.locator("details").filter({hasText:title})
+    await entry.locator("summary").click()
+    const review=await entry.getByText("Review image").getAttribute("href")
+    const media=review!.replace("/admin","")
+    expect((await page.request.get(review!)).status()).toBe(200)
+    expect((await request.get(review!)).status()).toBe(401)
+    expect((await page.request.get(media)).status()).toBe(404)
+    expect((await page.request.get(url)).status()).toBe(404)
+    await expect(entry.getByRole("button",{name:"Publish"})).toHaveCount(0)
+    await entry.getByRole("button",{name:"Approve medical copy"}).click()
+    const publish=entry.getByRole("button",{name:"Publish"})
+    await expect(publish).toBeAttached()
+    if(!await publish.isVisible())await entry.locator("summary").click()
+    await publish.click()
+    await expect(entry.locator("summary")).toContainText("Published")
+    expect((await page.request.get(url)).status()).toBe(200)
+    expect((await page.request.get(media)).headers()["content-type"]).toBe("image/webp")
+    if(!await entry.getByRole("button",{name:"Withdraw"}).isVisible())await entry.locator("summary").click()
+    await entry.getByRole("button",{name:"Withdraw"}).click()
+    await expect(entry).toHaveCount(0)
+    expect((await page.request.get(url)).status()).toBe(404)
+    expect((await page.request.get(media)).status()).toBe(404)
+  }finally{
+    await pool.query("DELETE FROM revisions WHERE author=$1",[user.id])
+    await pool.query('DELETE FROM "user" WHERE id=$1',[user.id])
   }
 })
