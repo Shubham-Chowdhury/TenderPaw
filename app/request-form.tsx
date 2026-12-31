@@ -50,6 +50,7 @@ export function RequestForm({kind,as,keyId,services}:{kind:"contact"|"appointmen
       <div className="fields"><label>{t("Preferred date","পছন্দৰ তাৰিখ")}<input type="date" name="date" {...validation("date")} required/></label>
       <label>{t("Preferred time (IST)","পছন্দৰ সময় (IST)")}<input type="time" name="time" {...validation("time")} required/></label></div>
     </>}
+    <p>{t("Please leave medical records and sensitive details out of your message.","বাৰ্তাত চিকিৎসাৰ নথি বা সংবেদনশীল তথ্য নিদিব।")}</p>
     <label>{t("Message","বাৰ্তা")}{visit&&t(" (optional)"," (ঐচ্ছিক)")}<textarea name="message" {...validation("message")} maxLength={500} required={!visit}/></label>
     <label className="consent"><input name="consent" {...validation("consent")} type="checkbox" required value="yes"/>{t("Contact me about this request","এই অনুৰোধৰ বিষয়ে মোৰ সৈতে যোগাযোগ কৰক")}</label>
     <a href={as?"/as/privacy":"/en/privacy"}>{t("Privacy notice","গোপনীয়তা")}</a>

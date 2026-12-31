@@ -1,4 +1,5 @@
 import {pool} from "../lib/auth.mjs"
+import {pruneExpired} from "../lib/retention.mjs"
 try{
-  await pool.query("DELETE FROM requests WHERE expires_at<=now(); DELETE FROM limits WHERE until_at<=now()")
+  await pruneExpired()
 }finally{await pool.end()}

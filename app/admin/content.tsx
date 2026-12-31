@@ -2,7 +2,7 @@ import {db} from "@/lib/auth.mjs"
 import {sql} from "drizzle-orm"
 import {headers} from "next/headers"
 import {redirect} from "next/navigation"
-import {staff} from "@/lib/staff"
+import {actionStaff} from "@/lib/staff"
 import {hours,type Entry} from "@/lib/data"
 import {z} from "zod"
 import {imageUpload} from "@/lib/media"
@@ -11,10 +11,11 @@ const sections=["services","doctors","journal","gallery","stories","faq","about"
 const draft=z.object({section:z.enum(sections),slug:z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(80),title:z.string().trim().min(1).max(100),body:z.string().trim().min(1).max(12000),locale:z.enum(["en","as"])})
 async function edit(form:FormData){
   "use server"
-  const user=await staff(await headers())
+  const user=await actionStaff(await headers())
   if(!user)redirect("/admin/login")
   const has=(role:string)=>user.roles.includes(role)
   const action=form.get("action")
+  if(typeof action!=="string")throw new Error("Invalid action")
   await db.transaction(async tx=>{
     let id=String(form.get("id")||"")
     if(action==="draft"&&has("editor")){

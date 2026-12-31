@@ -25,6 +25,20 @@ test("public pages and mobile navigation",async({page})=>{
   const results=await new AxeBuilder({page}).withTags(["wcag2a","wcag2aa","wcag21a","wcag21aa","wcag22aa","best-practice"]).analyze()
   expect(results.violations.map(v=>[v.id,v.nodes.map(n=>n.target)])).toEqual([])
 })
+test("security headers and rejected staff requests",async({request})=>{
+  const page=await request.get("/admin/login")
+  const headers=page.headers()
+  expect(headers["cache-control"]).toContain("no-store")
+  expect(headers["x-robots-tag"]).toBe("noindex")
+  expect(headers["x-frame-options"]).toBe("DENY")
+  expect(headers["content-security-policy"]).toContain("frame-ancestors 'none'")
+  expect(headers["content-security-policy"]).toMatch(/script-src 'self' 'nonce-[^']+'/)
+  const origin=process.env.APP_ORIGIN!
+  expect((await request.post("/api/auth/sign-up/email",{headers:{origin},data:{}})).status()).toBe(403)
+  expect((await request.post("/api/auth/sign-in/email",{headers:{origin:"https://invalid.example"},data:{}})).status()).toBe(403)
+  expect((await request.patch("/api/admin/requests/123",{headers:{origin},data:{}})).status()).toBe(401)
+  expect((await request.get("/api/admin/requests",{headers:{cookie:"better-auth.session_token=invalid"}})).status()).toBe(401)
+})
 test("staff access requires authentication",async({page,request})=>{
   await page.goto("/admin")
   await expect(page).toHaveURL(/admin\/login/)

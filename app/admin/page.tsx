@@ -3,7 +3,7 @@ import {Logout} from "./logout"
 import Link from "next/link"
 import {headers} from "next/headers"
 import {redirect} from "next/navigation"
-import {staff,inbox} from "@/lib/staff"
+import {staff,actionStaff,inbox} from "@/lib/staff"
 import {ist} from "@/lib/clinic"
 import {transitions} from "@/lib/requests"
 import {changeRequest} from "@/lib/update"
@@ -19,7 +19,7 @@ const updates:Record<string,string>={
 }
 async function update(form:FormData){
   "use server"
-  const user=await staff(await headers())
+  const user=await actionStaff(await headers())
   if(!user?.roles.includes("reception"))redirect("/admin/login")
   const done=await changeRequest(user.id,Object.fromEntries(form))
   redirect(done?"/admin?updated=1":"/admin?conflict=1")

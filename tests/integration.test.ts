@@ -3,11 +3,12 @@ import {randomUUID} from "node:crypto"
 import {readFile} from "node:fs/promises"
 import {PGlite} from "@electric-sql/pglite"
 import {origin} from "../lib/clinic"
-import {submit} from "../lib/submit"
+import {submit,limited} from "../lib/submit"
 import {pool} from "../lib/auth.mjs"
 import {changeRequest} from "../lib/update"
 import {hours,published} from "../lib/data"
 import {inbox} from "../lib/staff"
+import {pruneExpired} from "../lib/retention.mjs"
 
 const native=process.env.TEST_BACKEND==="postgres16"
 const memory=native?null:new PGlite()
@@ -18,9 +19,13 @@ function post(input:object,site=origin,kind:"appointment"|"contact"="appointment
 }
 describe("database-backed requests",()=>{
   beforeAll(async()=>{
+    process.env.TRUST_PROXY="true"
     if(process.env.GITHUB_ACTIONS==="true"&&!native)throw new Error("CI requires TEST_BACKEND=postgres16")
     if(memory){
-      await memory.exec('CREATE TABLE "user"(id text primary key)')
+      await memory.exec(`CREATE TABLE "user"(id text primary key);
+        CREATE TABLE session(id text primary key,"expiresAt" timestamptz);
+        CREATE TABLE verification(id text primary key,"expiresAt" timestamptz);
+        CREATE TABLE "rateLimit"(id text primary key,"lastRequest" bigint);`)
       for(const migration of ["001","002"])await memory.exec(await readFile("db/"+migration+".sql","utf8"))
       const client={query:(q:string|{text:string},params:unknown[])=>memory.query(typeof q==="string"?q:q.text,params),release:()=>{}}
       Object.assign(pool,{connect:async()=>client,query:client.query})
@@ -34,6 +39,18 @@ describe("database-backed requests",()=>{
     }
   })
   afterAll(async()=>{await memory?.close();await pool.end()})
+  it("ignores untrusted forwarding headers and limits repeated requests",async()=>{
+    process.env.TRUST_PROXY="false"
+    try{
+      for(let i=1;i<=11;i++){
+        const req=new Request(origin,{headers:{"x-real-ip":"192.0.2."+i}})
+        expect(await limited(req)).toBe(i>10)
+      }
+    }finally{
+      process.env.TRUST_PROXY="true"
+      await pool.query("DELETE FROM limits")
+    }
+  })
   it("reads the migrated weekly schedule and publication schema",async()=>{
     const weekly=await hours()
     expect(weekly).toHaveLength(7)
@@ -41,6 +58,12 @@ describe("database-backed requests",()=>{
     expect(await published("en")).toEqual([])
   })
   it("rejects a cross-origin request",async()=>expect((await post(request,"https://invalid.example")).status).toBe(403))
+  it("rejects unsupported and oversized payloads before database writes",async()=>{
+    for(const [type,size,status] of [["text/plain",2,415],["application/json",16385,400],["application/json",-1,400]]){
+      const response=await submit(new Request(origin+"/api/contact",{method:"POST",headers:{origin,"content-type":String(type),"content-length":String(size)},body:"{}"}),"contact")
+      expect(response.status).toBe(status)
+    }
+  })
   it("stores one request and returns the same reference on retry",async()=>{
     const first=await post(request)
     expect(first.status).toBe(201)
@@ -54,6 +77,7 @@ describe("database-backed requests",()=>{
     const {rows:[saved]}=await pool.query("SELECT id,version,preferred FROM requests WHERE retry_key=$1",[request.key])
     const confirmed=request.date+"T14:00"
     const update={id:saved.id,version:saved.version,state:"confirmed",confirmed}
+    expect(await changeRequest("test-reception",{...update,confirmed:"2030-02-30T14:00"})).toBe(false)
     expect(await changeRequest("test-reception",update)).toBe(true)
     expect(await changeRequest("test-reception",{...update,state:"cancelled"})).toBe(false)
     const [record]=await inbox("test-reception","confirmed",0)
@@ -76,12 +100,18 @@ describe("database-backed requests",()=>{
     expect(result.status).toBe(422)
     expect((await result.json()).field).toBe("service")
   })
-  it("accepts general enquiries",async()=>{
+  it("accepts general enquiries and purges only expired records",async()=>{
     const result=await post({key:randomUUID(),name:"Test",consent:"yes",phone:"9000000000",message:"Directions?"},origin,"contact")
     expect(result.status).toBe(201)
     const {reference}=await result.json()
     const {rows:[contact]}=await pool.query("SELECT kind,preferred,pet,animal FROM requests WHERE id=$1",[reference])
     expect(contact).toEqual({kind:"contact",preferred:null,pet:null,animal:null})
     expect(await changeRequest("test-reception",{id:reference,version:1,state:"confirmed",confirmed:request.date+"T14:00"})).toBe(false)
+    await pool.query("UPDATE requests SET expires_at=now()-interval '1 day' WHERE id=$1",[reference])
+    expect((await inbox("test-reception","",0)).some(r=>r.id===reference)).toBe(false)
+    await pruneExpired()
+    expect((await pool.query("SELECT id FROM requests WHERE id=$1",[reference])).rows).toHaveLength(0)
+    expect((await pool.query("SELECT id FROM audit WHERE target=$1",[reference])).rows).toHaveLength(0)
+    expect((await pool.query("SELECT id FROM requests WHERE retry_key=$1",[request.key])).rows).toHaveLength(1)
   })
 })

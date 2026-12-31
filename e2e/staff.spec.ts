@@ -34,13 +34,21 @@ async function enroll(page:Page,roles:string[]){
   expect(result.status()).toBe(200)
   await expect(page.getByRole("button",{name:"Set up authenticator"})).toBeVisible()
   expect((await page.request.get("/api/admin/requests")).status()).toBe(401)
-  await page.getByLabel("Password").fill(password)
-  await page.getByRole("button",{name:"Set up authenticator"}).click()
-  await expect(page.locator("code")).toBeVisible()
-  const secret=await page.locator("code").innerText()
-  await page.getByLabel("Authenticator code").fill(await createOTP(decode(secret)).totp())
-  await page.getByRole("button",{name:"Verify code"}).click()
-  await expect(page.getByRole("button",{name:"Sign out"})).toBeVisible()
+  const pending=roles.length===1&&roles[0]==="reception"?await page.context().browser()!.newContext({baseURL:process.env.APP_ORIGIN}):null
+  try{
+    if(pending){
+      const login=await pending.request.post("/api/auth/sign-in/email",{headers:{origin:process.env.APP_ORIGIN!},data:{email,password}})
+      expect(login.status()).toBe(200)
+    }
+    await page.getByLabel("Password").fill(password)
+    await page.getByRole("button",{name:"Set up authenticator"}).click()
+    await expect(page.locator("code")).toBeVisible()
+    const secret=await page.locator("code").innerText()
+    await page.getByLabel("Authenticator code").fill(await createOTP(decode(secret)).totp())
+    await page.getByRole("button",{name:"Verify code"}).click()
+    await expect(page.getByRole("button",{name:"Sign out"})).toBeVisible()
+    if(pending)expect((await pending.request.get("/api/admin/requests")).status()).toBe(401)
+  }finally{await pending?.close()}
   return user
 }
 test.beforeEach(async({page})=>{page.setDefaultTimeout(15000)})

@@ -6,6 +6,8 @@ import {z} from "zod"
 const update=z.object({id:z.uuid(),version:z.coerce.number().int().positive(),state:z.string(),confirmed:z.string().optional()})
 export async function changeRequest(actor:string,raw:unknown){
   const data=update.parse(raw)
+  const time=z.string().regex(/^\d{4}-\d{2}-\d{2}T(?:[01]\d|2[0-3]):[0-5]\d$/)
+  if(data.state==="confirmed"&&(!time.safeParse(data.confirmed).success||!z.iso.date().safeParse(data.confirmed?.slice(0,10)).success))return false
   const confirmed=data.state==="confirmed"&&data.confirmed?new Date(data.confirmed+":00+05:30"):null
   if(data.state==="confirmed"&&(!confirmed||!Number.isFinite(+confirmed)||+confirmed<=Date.now()))return false
   return db.transaction(async tx=>{

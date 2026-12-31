@@ -1,15 +1,17 @@
 import {createHmac} from "node:crypto"
+import {isIP} from "node:net"
 import {sql} from "drizzle-orm"
 import {db} from "./auth.mjs"
 import {inHours,parseRequest} from "./requests"
-import {origin} from "./clinic"
+import {origin,locales} from "./clinic"
 import {ZodError} from "zod"
 
 export function validOrigin(request:Request){
   return request.headers.get("origin")===origin
 }
 export async function limited(request:Request){
-  const ip=request.headers.get("x-real-ip")||"local"
+  const forwarded=process.env.TRUST_PROXY==="true"?request.headers.get("x-real-ip"):null
+  const ip=forwarded&&isIP(forwarded)?forwarded:"local"
   const bucket=createHmac("sha256",process.env.BETTER_AUTH_SECRET!).update(ip).digest("hex")
   const result=await db.execute<{count:number}>(sql`
     INSERT INTO limits (bucket,count,until_at) VALUES (${bucket},1,now()+interval '10 minutes')
@@ -22,12 +24,16 @@ export async function submit(request:Request,kind:"appointment"|"contact"){
   const fail=(status:number,field?:string)=>Response.json({error:"Request rejected",field},{status})
   if(!validOrigin(request))return fail(403)
   const length=Number(request.headers.get("content-length"))
-  if(!length||length>16384)return fail(400)
+  if(!Number.isSafeInteger(length)||length<1||length>16384)return fail(400)
   try{
     if(await limited(request))return fail(429)
-    const json=request.headers.get("content-type")?.startsWith("application/json")
+    const type=request.headers.get("content-type")?.split(";")[0]
+    const json=type==="application/json"
+    if(!json&&type!=="application/x-www-form-urlencoded"&&type!=="multipart/form-data")return fail(415)
     const raw=json?await request.json():Object.fromEntries(await request.formData())
+    if(!raw||typeof raw!=="object"||Array.isArray(raw))return fail(400)
     const locale=raw.locale==="as"?"as":"en"
+    if(raw.locale!==undefined&&!locales.includes(raw.locale))return fail(422,"locale")
     delete raw.locale
     const data=parseRequest(raw,kind)
     const fingerprint=createHmac("sha256",process.env.BETTER_AUTH_SECRET!).update(JSON.stringify([kind,data])).digest("hex")

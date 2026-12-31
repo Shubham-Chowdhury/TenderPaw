@@ -2,13 +2,13 @@ import {headers} from "next/headers"
 import {redirect} from "next/navigation"
 import {sql} from "drizzle-orm"
 import {db} from "@/lib/auth.mjs"
-import {staff} from "@/lib/staff"
+import {actionStaff} from "@/lib/staff"
 import {z} from "zod"
 
 const roles=["admin","reception","editor","publisher","veterinarian","translator"]
 async function access(form:FormData){
   "use server"
-  const user=await staff(await headers())
+  const user=await actionStaff(await headers())
   if(!user?.roles.includes("admin"))redirect("/admin/login")
   const target=z.string().min(1).max(100).parse(form.get("id"))
   const selection=z.array(z.enum(roles)).min(1).safeParse(form.getAll("roles"))

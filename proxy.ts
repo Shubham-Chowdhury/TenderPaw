@@ -16,6 +16,7 @@ export function proxy(request: NextRequest) {
   const response = NextResponse.next({request:{headers}})
   response.headers.set("Content-Security-Policy",policy)
   response.headers.set("Cache-Control","private, no-store")
+  if(process.env.APP_ORIGIN?.startsWith("https://"))response.headers.set("Strict-Transport-Security","max-age=31536000")
   if (request.nextUrl.pathname.startsWith("/admin")) response.headers.set("X-Robots-Tag","noindex")
   return response
 }
