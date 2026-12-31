@@ -91,7 +91,7 @@ test("admin changes roles and revokes the editor session",async({page,browser})=
     const card=page.locator("div.card").filter({hasText:editor.name})
     await card.getByLabel("editor").uncheck()
     await card.getByRole("button",{name:"Save and revoke sessions"}).click()
-    await expect(page.getByRole("alert")).toContainText("Select at least one role")
+    await expect(page.getByRole("alert").filter({hasText:"Select at least one role"})).toBeVisible()
     expect((await editorPage.request.get("/api/admin/requests")).status()).toBe(403)
     if(!await card.getByLabel("editor").isVisible())await page.getByText("Staff permissions").click()
     await card.getByLabel("editor").uncheck()
