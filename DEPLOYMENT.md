@@ -8,4 +8,10 @@ The intended target is a standalone Node 24 container and managed PostgreSQL. Ke
 4. Use automated encrypted backups and a regular restore drill. Agree recovery time and point objectives with the clinic. Restore to an isolated database, verify migrations and sample workflows, and account for expired or deleted records. Keep the previous image for rollback and use compatible schema changes.
 5. Check database connections, backup duration, inactivity suspension, bandwidth, storage limits and data location when evaluating free tiers. Verify the production domain, metadata, map pin and all approvals before enabling indexing.
 
+## Disposable PostgreSQL 16 restore drill
+
+The Clinic checks workflow runs scripts/recovery-drill.mjs after migrations and integration tests. The script requires a GitHub Actions service container, a loopback connection and the dedicated clinic_test database. It adds synthetic fixtures and streams a custom-format pg_dump archive in memory. The archive is never uploaded or saved. The test restores to the new clinic_recovery database on that service and checks rollback on a truncated archive, row equality, image integrity, sequence advancement, migration replay, retention, session invalidation and staff sign-in. The service and both databases are discarded at job completion.
+
+For production recovery, use a trusted encrypted archive and an isolated empty database with compatible PostgreSQL tools. Restore atomically with pg_restore --single-transaction --exit-on-error --no-owner --no-privileges. Apply the intended role grants separately. Revoke restored sessions and pending verification records before access, replay migrations, run retention and reconcile deletion requests since the snapshot. Confirm data integrity and access controls before cutover. The CI drill does not test backup storage, point-in-time recovery or production recovery objectives.
+
 No provider, paid service or public deployment has been authorized.
