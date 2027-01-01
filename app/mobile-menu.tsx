@@ -6,18 +6,22 @@ export function MobileMenu({label,closeLabel,children}:{label:string,closeLabel?
   const ref=useRef<HTMLDetailsElement>(null)
   const [open,setOpen]=useState(false)
 
+  function closeMenu(focusSummary = false){
+    if(!ref.current?.open)return
+    ref.current.open=false
+    setOpen(false)
+    if(focusSummary)ref.current.querySelector("summary")?.focus()
+  }
+
   useEffect(()=>{
-    if(!open)return
     function onKeyDown(event:KeyboardEvent){
       if(event.key!=="Escape"||!ref.current?.open)return
-      ref.current.open=false
-      setOpen(false)
-      ref.current.querySelector("summary")?.focus()
+      event.preventDefault()
+      closeMenu(true)
     }
     function onPointerDown(event:PointerEvent){
       if(ref.current?.open&&event.target instanceof Node&&!ref.current.contains(event.target)){
-        ref.current.open=false
-        setOpen(false)
+        closeMenu(false)
       }
     }
     document.addEventListener("keydown",onKeyDown)
@@ -26,12 +30,19 @@ export function MobileMenu({label,closeLabel,children}:{label:string,closeLabel?
       document.removeEventListener("keydown",onKeyDown)
       document.removeEventListener("pointerdown",onPointerDown)
     }
-  },[open])
+  },[])
 
   return <details
     ref={ref}
     className="menu"
     onToggle={event=>setOpen(event.currentTarget.open)}
+    onKeyDown={event=>{
+      if(event.key==="Escape"&&event.currentTarget.open){
+        event.preventDefault()
+        event.stopPropagation()
+        closeMenu(true)
+      }
+    }}
     onClick={event=>{
       if(event.target instanceof HTMLElement&&event.target.closest("nav a")&&ref.current){
         ref.current.open=false

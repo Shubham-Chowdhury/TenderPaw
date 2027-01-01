@@ -3,7 +3,7 @@ import AxeBuilder from "@axe-core/playwright"
 
 test("public pages and mobile navigation",async({page})=>{
   await page.goto("/en")
-  await expect(page.getByRole("heading",{level:1})).toContainText("family")
+  await expect(page.getByRole("heading",{level:1})).toContainText("Better care")
   await page.keyboard.press("Tab")
   await expect(page.locator(".skip")).toBeFocused()
   await page.keyboard.press("Enter")
