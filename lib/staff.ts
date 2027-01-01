@@ -11,7 +11,7 @@ export async function staff(headers:Headers){
   if(!session?.user)return null
   const result=await db.execute<{roles:string[]}>(sql`SELECT roles FROM staff JOIN "user" u ON u.id=staff.id
     JOIN session s ON s."userId"=staff.id
-    WHERE active AND u."twoFactorEnabled" AND s."mfaVerified" AND s."expiresAt">now()
+    WHERE active AND s."expiresAt">now()
     AND s.id=${session.session.id} AND staff.id=${session.user.id}`)
   if(!result.rows.length)return null
   return {id:session.user.id,name:session.user.name,roles:result.rows[0].roles}

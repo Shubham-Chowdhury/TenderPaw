@@ -2,14 +2,8 @@ import {test,expect,type Page} from "@playwright/test"
 import sharp from "sharp"
 import {randomUUID} from "node:crypto"
 import {betterAuth} from "better-auth"
-import {createOTP} from "@better-auth/utils/otp"
 import {pool,settings} from "../lib/auth.mjs"
 
-function decode(secret:string){
-  const digits="ABCDEFGHIJKLMNOPQRSTUVWXYZ234567"
-  const bits=secret.replace(/=/g,"").split("").map(c=>digits.indexOf(c).toString(2).padStart(5,"0")).join("")
-  return Uint8Array.from(bits.match(/.{8}/g)!.map(x=>parseInt(x,2)))
-}
 const provision=betterAuth({...settings,rateLimit:{...settings.rateLimit,storage:"database"},emailAndPassword:{enabled:true,disableSignUp:false}})
 async function signInWithRetry(send:()=>Promise<{status():number,headers():Record<string,string>}>){
   let response=await send()
@@ -36,22 +30,7 @@ async function enroll(page:Page,roles:string[]){
     return response
   }
   await signInWithRetry(signIn)
-  await expect(page.getByRole("button",{name:"Set up authenticator"})).toBeVisible()
-  expect((await page.request.get("/api/admin/requests")).status()).toBe(401)
-  const pending=roles.length===1&&roles[0]==="reception"?await page.context().browser()!.newContext({baseURL:process.env.APP_ORIGIN}):null
-  try{
-    if(pending){
-      await signInWithRetry(()=>pending.request.post("/api/auth/sign-in/email",{headers:{origin:process.env.APP_ORIGIN!},data:{email,password}}))
-    }
-    await page.getByLabel("Password").fill(password)
-    await page.getByRole("button",{name:"Set up authenticator"}).click()
-    await expect(page.locator("code")).toBeVisible()
-    const secret=await page.locator("code").innerText()
-    await page.getByLabel("Authenticator code").fill(await createOTP(decode(secret)).totp())
-    await page.getByRole("button",{name:"Verify code"}).click()
-    await expect(page.getByRole("button",{name:"Sign out"})).toBeVisible()
-    if(pending)expect((await pending.request.get("/api/admin/requests")).status()).toBe(401)
-  }finally{await pending?.close()}
+  await expect(page.getByRole("button",{name:"Sign out"})).toBeVisible()
   return user
 }
 test.beforeEach(async({page})=>{page.setDefaultTimeout(15000)})

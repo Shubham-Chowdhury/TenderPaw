@@ -10,5 +10,5 @@ export function Logout(){
       window.location.replace(new URL("/admin/login",window.location.origin))
     }catch{setError(true)}
   }
-  return <><button type="button" onClick={logout}>Sign out</button>{error&&<p role="alert">Sign out failed. Please retry.</p>}</>
+  return <><button type="button" className="secondary" onClick={logout}>Sign out</button>{error&&<p role="alert" className="error">Sign out failed. Please retry.</p>}</>
 }

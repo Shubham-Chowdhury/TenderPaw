@@ -9,6 +9,7 @@ import {imageUpload} from "@/lib/media"
 
 const sections=["services","doctors","journal","gallery","stories","faq","about","terms","privacy"]
 const draft=z.object({section:z.enum(sections),slug:z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/).max(80),title:z.string().trim().min(1).max(100),body:z.string().trim().min(1).max(12000),locale:z.enum(["en","as"])})
+
 async function edit(form:FormData){
   "use server"
   const user=await actionStaff(await headers())
@@ -57,6 +58,7 @@ async function edit(form:FormData){
   })
   redirect("/admin?updated="+String(action))
 }
+
 export async function ContentManager({user}:{user:{roles:string[]}}){
   const has=(r:string)=>user.roles.includes(r)
   const content=["editor","publisher","translator","veterinarian"].some(has)
@@ -73,7 +75,7 @@ export async function ContentManager({user}:{user:{roles:string[]}}){
         <label className="consent"><input type="checkbox" name="closed" defaultChecked/>Closed</label>
         <button name="action" value="exception">Save exception</button>
       </form></details>}
-    {has("editor")&&<details className="card"><summary>New content revision</summary><form action={edit}>
+    {has("editor")&&<details className="card"><summary>New content revision</summary><form action={edit} className="card">
       <label>Section<select name="section">{sections.map(s=><option key={s}>{s}</option>)}</select></label>
       <label>Language<select name="locale"><option value="en">English</option><option value="as">Assamese</option></select></label>
       <label>URL slug<input name="slug" pattern="[a-z0-9]+(-[a-z0-9]+)*" required/></label>
@@ -85,12 +87,14 @@ export async function ContentManager({user}:{user:{roles:string[]}}){
       <label className="consent"><input type="checkbox" name="testimonial"/>Customer feedback</label>
       <button name="action" value="draft">Save draft</button>
     </form></details>}
-    {content&&<section><h2>Content review</h2>{rows.map(row=><details key={row.id} className="card"><summary>{row.title} · {row.locale} · {row.published?"Published":"Draft"}</summary><p>{row.body}</p>{row.rights_ref&&<p>Permission record {row.rights_ref}</p>}
-      {row.has_image&&<a href={"/api/admin/media/"+row.id}>Review image</a>}
+    {content&&<section className="section-spacer"><h2>Content review</h2>{rows.map(row=><details key={row.id} className="card"><summary>{row.title} · {row.locale} · {row.published?"Published":"Draft"}</summary><p>{row.body}</p>{row.rights_ref&&<p className="muted">Permission record {row.rights_ref}</p>}
+      {row.has_image&&<a className="inline-link" href={"/api/admin/media/"+row.id}>Review image</a>}
       <form action={edit}><input type="hidden" name="id" value={row.id}/>
-        {row.medical&&!row.clinical_by&&has("veterinarian")&&<button name="action" value="clinical">Approve medical copy</button>}
-        {row.locale==="as"&&!row.language_by&&has("translator")&&<button name="action" value="language">Approve translation</button>}
-        {has("publisher")&&<>{!row.published&&(!row.medical||row.clinical_by)&&(row.locale==="en"||row.language_by)&&<button name="action" value="publish">Publish</button>}<button name="action" value="withdraw">Withdraw</button></>}
+        <div className="admin-actions">
+          {row.medical&&!row.clinical_by&&has("veterinarian")&&<button name="action" value="clinical">Approve medical copy</button>}
+          {row.locale==="as"&&!row.language_by&&has("translator")&&<button name="action" value="language">Approve translation</button>}
+          {has("publisher")&&<>{!row.published&&(!row.medical||row.clinical_by)&&(row.locale==="en"||row.language_by)&&<button name="action" value="publish">Publish</button>}<button className="danger" name="action" value="withdraw">Withdraw</button></>}
+        </div>
       </form>
     </details>)}</section>}
   </>
