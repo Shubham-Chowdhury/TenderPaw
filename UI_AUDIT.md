@@ -1,0 +1,48 @@
+# TenderPaws — UI/UX Audit Report (Updated for Ecosystem Scope)
+
+> **Live Target Audited:** `https://tenderpaw-review.onrender.com/en` (and all accessible subroutes)  
+> **Viewports Tested:** Desktop `1440×900`, Laptop `1280×800`, Tablet `768×1024`, Mobile `390×844`  
+> **Scope Update:** Retains all 18 verified findings from the live browser + repository audit and classifies each item alongside the new ecosystem requirements using **A** (Already implemented), **B** (Requires UI redesign), **C** (Requires new frontend functionality), and **D** (Requires backend/database development).
+
+---
+
+## 1. Live Browser Audit Summary (Baseline Strengths & Defects)
+
+### Verified Strengths to Preserve
+- **Zero horizontal overflow** across `390px`, `768px`, `1280px`, and `1440px` on every accessible route.
+- **WCAG AAA/AA core contrast:** `#25312c` on `#f8f4e9` (`12.29:1`), `#173d30` on `#f8f4e9` (`10.94:1`), `#d4b886` on `#173d30` (`6.30:1`).
+- **Clean self-hosted variable font delivery** (`DM`, `Fraunces`, `Assam`) and zero console/network errors on active `/en/*` and `/admin/login` routes.
+- **Solid security & progressive-enhancement core:** Strict CSP nonces, no-JS form POST fallback, idempotency keys, and TOTP MFA for staff.
+
+### Structural & Visual Gaps Blocking the Ecosystem Transformation
+1. **Monolithic Public Page (`app/[locale]/[[...path]]/page.tsx`):** Hardcodes Header, Footer, Hero, and 12+ routes in one 84-line file — impossible to scale to Shop, Adoption, and multi-step flows without extracting `app/[locale]/layout.tsx` and modular components.
+2. **Missing Chrome on Standalone Routes:** `/en/received` and `/admin/login` render with zero header, navigation, footer, or skip link.
+3. **Single-Role Admin UI:** `/admin` stacks Reception, Content, and Staff disclosures vertically in one page and gives `veterinarian` only CMS copy approval instead of a clinical Doctor workspace.
+4. **Zero Shop, Adoption, or Branded Mascot Entry UI:** None of the Pet Shop, Pet Adoption, 3D mascot entry, or dual smartphone mockup hero surfaces exist yet.
+
+---
+
+## 2. Complete UI Issue Register (Baseline Defects + Ecosystem Gaps)
+
+| ID | Page / Module | Component | Current Problem | Proposed Fix | Priority | Class | File Location |
+|---|---|---|---|---|---|---|---|
+| **UI-01** | All public pages (`768px`, `390px`) | `MobileMenu` | Clicking outside does not close menu; `Escape` fails when focus leaves `<details>`; `Menu☰` has `0px` gap (`inline-flex` without `gap`); no close-state icon. | Add `gap: 0.5rem`, document `pointerdown`/`keydown` outside-click & `Escape` dismissal with focus return, and open/close state cue. | **P0** | **B** | `app/mobile-menu.tsx`, `app/globals.css` |
+| **UI-02** | `/[locale]/received` | `Received` | Missing `header`, `nav`, `footer`, skip link, and page `<title>`; renders unstyled on empty canvas. | Move shared chrome into `app/[locale]/layout.tsx`; wrap receipt in an elevated confirmation card with metadata. | **P0** | **B** | `app/[locale]/received/page.tsx`, new `app/[locale]/layout.tsx` |
+| **UI-03** | `/[locale]/appointments` (`768px`) | `RequestForm` + `.grid2`/`.fields` | Both `.grid2` and `.fields` activate at `620px`, shrinking paired date/time/pet inputs to `157px` at `768px` and cramping the date picker. | Move outer `.grid2` breakpoint to `1024px` so tablet form fields stay `~330px` wide. | **P0** | **B** | `app/globals.css` |
+| **UI-04** | `/[locale]/appointments`, `/contact` | `RequestForm` | No `min`/`max` on date/time or clinic-hours hint; medical-records disclaimer sits under `Phone` instead of `Message`; empty submit has no `aria-live` alert; honeypot lacks `aria-hidden="true"`. | Add client-side accessible validation + `min`/`max` IST date bounds + hours hint, link disclaimer to `textarea` via `aria-describedby`, add `aria-hidden="true"` to honeypot (preserving no-JS POST). | **P0** | **B** | `app/request-form.tsx` |
+| **UI-05** | All public pages | `SiteHeader` / Navigation | No `aria-current="page"` or active visual indicator; link sets diverge across desktop (5), mobile (7), and footer (11); no Shop or Adoption links. | Extract `SiteHeader` with `aria-current="page"`, unified ecosystem IA (`Clinic`, `Shop`, `Adopt`, `About`, `Contact`), Cart trigger, and aligned mobile menu. | **P1** | **B, C** | `app/[locale]/[[...path]]/page.tsx`, `app/globals.css` |
+| **UI-06** | Home, Contact, About, Forms | Secondary links | `.btn.secondary` is defined in CSS but unused; `Call clinic`, `Directions ↗`, `Privacy notice` render as plain bold un-underlined text. | Apply `.btn.secondary` to action clusters and default underline to inline prose/form links. | **P1** | **B** | `app/[locale]/[[...path]]/page.tsx`, `app/request-form.tsx`, `app/globals.css` |
+| **UI-07** | Home, Footer, Forms | Phone & inline links | Touch targets `< 44px`: `.band a` (`173×32px`), footer phone (`133×21px`), `Privacy notice` (`~24px`). | Enforce `min-height: 48px` (`inline-flex; align-items: center`) on all interactive links. | **P1** | **B** | `app/globals.css` |
+| **UI-08** | `/[locale]/appointments` | `RequestForm` (`service`) | With 0 published services, `Reason for visit` is a dead-end 1-option `<select>` (`General enquiry`). | Hide `<select>` (submit empty default) when `services.length === 0`. | **P1** | **B** | `app/request-form.tsx` |
+| **UI-09** | Home (`/[locale]`) | `VisitBand` (`.band`) | Copy invites users to request a visit, but only shows a phone number with no booking CTA. | Add a high-contrast `Request a visit ↗` CTA alongside the phone link. | **P1** | **B** | `app/[locale]/[[...path]]/page.tsx`, `app/globals.css` |
+| **UI-10** | `/services`, `/doctors`, `/journal`, `/gallery`, `/stories` | Empty states | All 5 CMS pages show identical generic text (`"For more information, please call reception."`). | Create `SectionEmptyState` with tailored copy and contextual CTAs per section. | **P1** | **B** | `app/[locale]/[[...path]]/page.tsx` |
+| **UI-11** | `/[locale]/about` | About layout | Inverted heading proximity (`H2` closer to preceding paragraph than its own content); narrow left column wastes ~55% desktop width. | Fix heading margin rhythm (`margin-top: 1.75rem; margin-bottom: 0.5rem`) and use 2-column `.grid2` at `>=1024px`. | **P1** | **B** | `app/[locale]/[[...path]]/page.tsx`, `app/globals.css` |
+| **UI-12** | `/contact` vs `/appointments` | Form/Location layout | Column order flips between Contact and Appointments; Contact leaves `Request a visit ↗` orphaned at bottom-left. | Standardize Form-left / Clinic-card-right at `>=1024px` across both pages. | **P1** | **B** | `app/[locale]/[[...path]]/page.tsx` |
+| **UI-13** | `/admin` & `/doctor` | Management Dashboards | Nested `.card`-in-`.card` (`--mist` on `--mist`); destructive `Withdraw` matches `Publish`; no active status filter; all roles dumped on one vertical page; no Doctor clinical dashboard. | Introduce `--surface-elevated` (`#fff`) + `.btn.danger` + active filter pills; separate Admin (`/admin/**`), Reception (`/admin/reception`), and Doctor (`/doctor/**`) workspaces. | **P0** | **B, C, D** | `app/admin/*`, new `app/doctor/*`, `app/globals.css` |
+| **UI-14** | `/admin/login` | `Login` | No skip link, generic `<title>`, raw left-aligned 680px form on `1440px` canvas. | Wrap in centered `AdminShell` auth card (`max-width: 440px`) with skip link & metadata. | **P1** | **B** | `app/admin/login/page.tsx`, `app/globals.css` |
+| **UI-15** | Home (`/[locale]`) | Hero & Entry Experience | Single static photo with sharp top-right clip-path corner; no 3D Dog/Cat mascot welcome experience; no dual smartphone mockup hero. | Build `MascotWelcomeOverlay` (random 3D Dog/Cat on fresh session) + `DualMockupHero` (Left: 3D mascot + brand; Right: realistic app preview). | **P1** | **B, C** | New `components/entry/*`, `components/public/DualMockupHero.tsx` |
+| **UI-16** | All public pages (`390px`) | `Footer` | Mobile footer is `812px` tall (~31% of page height) with no copyright notice. | Render footer nav columns in a 2-column sub-grid on mobile and add copyright line. | **P2** | **B** | `components/layout/SiteFooter.tsx`, `app/globals.css` |
+| **UI-17** | `/[locale]/faq` | `FaqAccordion` | Full-width `1240px` divider rules stretch 1-line answers across viewport. | Constrain standalone FAQ list to `max-width: 72ch`. | **P2** | **B** | `components/public/FaqAccordion.tsx`, `app/globals.css` |
+| **UI-18** | Global | `app/globals.css` | Unscoped element selectors bleed into admin; 5 hardcoded colors bypass tokens; Tailwind v4 loaded for 1 class; `@fontsource-variable/*` unused. | Implement Kagosuke/Veterinarie/Adoption token system in `app/globals.css` with scoped public/admin/doctor layers. | **P1** | **B** | `app/globals.css` |
+| **UI-19** | Pet Shop (`/[locale]/shop/**`) | Shop Module | Entire Pet Shop frontend & backend (catalogue, product detail, cart, checkout, orders, inventory) is missing. | Build DB/API (`db/004_pet_shop.sql`) and Shop UI (`Catalogue`, `ProductDetail`, `CartDrawer`, `Checkout`, `OrderReceipt`, `/admin/shop`). | **P1** | **C, D** | New `app/[locale]/shop/*`, `app/admin/shop/*`, `app/api/shop/*` |
+| **UI-20** | Pet Adoption (`/[locale]/adopt/**`) | Adoption Module | Entire Adoption module (isolated adopter auth, illustrated discovery, pet profiles, applications, visit scheduling, admin review) is missing. | Build isolated `adopterAuth` + DB/API (`db/005_pet_adoption.sql`) and illustrated Adoption UI (`AdoptFeed`, `PetProfile`, `ApplyForm`, `AdopterDashboard`, `/admin/adoption`). | **P1** | **C, D** | New `app/[locale]/adopt/*`, `app/admin/adoption/*`, `app/api/adoption/*`, `app/api/adopter-auth/*` |

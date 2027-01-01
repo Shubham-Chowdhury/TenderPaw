@@ -6,6 +6,7 @@ import {actionStaff} from "@/lib/staff"
 import {z} from "zod"
 
 const roles=["admin","reception","editor","publisher","veterinarian","translator"]
+
 async function access(form:FormData){
   "use server"
   const user=await actionStaff(await headers())
@@ -33,13 +34,15 @@ export async function StaffManager({actor}:{actor:string}){
   const events=await db.execute<{id:string,action:string,at:string}>(sql`SELECT id,action,to_char(at AT TIME ZONE 'Asia/Kolkata','YYYY-MM-DD HH24:MI') as at FROM audit ORDER BY id DESC LIMIT 30`)
   return <>
     <details className="card"><summary>Staff permissions</summary>{rows.rows.map(row=><div key={row.id} className="card"><h2>{row.name}</h2>
-      {row.id===actor?<p>Your roles · {row.roles.join(", ")}</p>:<form action={access}>
+      {row.id===actor?<p className="muted">Your roles · {row.roles.join(", ")}</p>:<form action={access}>
         <input name="id" type="hidden" value={row.id}/>
-        {roles.map(role=><label className="consent" key={role}><input type="checkbox" name="roles" value={role} defaultChecked={row.roles.includes(role)}/>{role}</label>)}
+        <div className="role-grid">
+          {roles.map(role=><label className="consent" key={role}><input type="checkbox" name="roles" value={role} defaultChecked={row.roles.includes(role)}/>{role}</label>)}
+        </div>
         <label className="consent"><input type="checkbox" name="active" defaultChecked={row.active}/>Active</label>
         <button>Save and revoke sessions</button>
       </form>}</div>)}
     </details>
-    <details className="card"><summary>Latest audit events · IST</summary>{events.rows.map(event=><p key={event.id}>{event.at} · {event.action}</p>)}</details>
+    <details className="card"><summary>Latest audit events · IST</summary>{events.rows.map(event=><p key={event.id} className="muted">{event.at} · {event.action}</p>)}</details>
   </>
 }

@@ -1,17 +1,66 @@
 "use client"
-import type {ReactNode} from "react"
+import {X} from "lucide-react"
+import {useEffect,useRef,useState,type ReactNode} from "react"
 
-export function MobileMenu({label,children}:{label:string,children:ReactNode}){
-  return <details className="menu"
-    onKeyDown={event=>{
-      if(event.key!=="Escape"||!event.currentTarget.open)return
-      event.currentTarget.open=false
-      event.currentTarget.querySelector("summary")?.focus()
-    }}
-    onBlur={event=>{
-      if(!event.currentTarget.contains(event.relatedTarget))event.currentTarget.open=false
+export function MobileMenu({label,closeLabel,children}:{label:string,closeLabel?:string,children:ReactNode}){
+  const ref=useRef<HTMLDetailsElement>(null)
+  const [open,setOpen]=useState(false)
+
+  useEffect(()=>{
+    if(!open)return
+    function onKeyDown(event:KeyboardEvent){
+      if(event.key!=="Escape"||!ref.current?.open)return
+      ref.current.open=false
+      setOpen(false)
+      ref.current.querySelector("summary")?.focus()
+    }
+    function onPointerDown(event:PointerEvent){
+      if(ref.current?.open&&event.target instanceof Node&&!ref.current.contains(event.target)){
+        ref.current.open=false
+        setOpen(false)
+      }
+    }
+    document.addEventListener("keydown",onKeyDown)
+    document.addEventListener("pointerdown",onPointerDown)
+    return ()=>{
+      document.removeEventListener("keydown",onKeyDown)
+      document.removeEventListener("pointerdown",onPointerDown)
+    }
+  },[open])
+
+  return <details
+    ref={ref}
+    className="menu"
+    onToggle={event=>setOpen(event.currentTarget.open)}
+    onClick={event=>{
+      if(event.target instanceof HTMLElement&&event.target.closest("nav a")&&ref.current){
+        ref.current.open=false
+        setOpen(false)
+      }
     }}>
-    <summary>{label} <span aria-hidden>☰</span></summary>
+    <summary
+      aria-expanded={open}
+      aria-label={open?(closeLabel||"Close"):label}
+    >
+      {open
+        ? <X size={20} strokeWidth={2} aria-hidden="true"/>
+        : (
+          <svg
+            width="22"
+            height="14"
+            viewBox="0 0 22 14"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="1.9"
+            strokeLinecap="round"
+            aria-hidden="true"
+            focusable="false"
+          >
+            <path d="M1 3.5h20"/>
+            <path d="M1 10.5h20"/>
+          </svg>
+        )}
+    </summary>
     <nav aria-label={label}>{children}</nav>
   </details>
 }

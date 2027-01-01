@@ -1,0 +1,445 @@
+{
+  "character": "TenderPaws Golden-Cream Puppy Mascot",
+  "version": "1.0.0",
+  "canonicalCanvas": {
+    "width": 960,
+    "height": 1140,
+    "logicalWidthPt": 320,
+    "logicalHeightPt": 380,
+    "scale": 3
+  },
+  "palette": {
+    "warmGolden": "#F4D086",
+    "honeyCream": "#FAF6EE",
+    "forestGreen": "#174A43",
+    "deepBrown": "#4A2C18",
+    "tonguePink": "#FF93A3",
+    "softBeige": "#EFE6D5",
+    "sage": "#DCE7DA"
+  },
+  "master": {
+    "png": "tp-mascot-golden-master.png",
+    "webp": "tp-mascot-golden-master.webp",
+    "width": 960,
+    "height": 1140
+  },
+  "layers": [
+    {
+      "name": "tail",
+      "png": "tp-mascot-tail.png",
+      "webp": "tp-mascot-tail.webp",
+      "zIndex": 30,
+      "parent": "body",
+      "width": 216,
+      "height": 288,
+      "x": 649,
+      "y": 403,
+      "leftPct": 67.604,
+      "topPct": 35.351,
+      "widthPct": 22.5,
+      "heightPct": 25.263,
+      "pivotMasterPx": [
+        734,
+        600
+      ],
+      "pivotLocalPx": [
+        85,
+        197
+      ],
+      "transformOrigin": "39.35% 68.4%"
+    },
+    {
+      "name": "body",
+      "png": "tp-mascot-body.png",
+      "webp": "tp-mascot-body.webp",
+      "zIndex": 40,
+      "parent": "root",
+      "width": 780,
+      "height": 660,
+      "x": 109,
+      "y": 463,
+      "leftPct": 11.354,
+      "topPct": 40.614,
+      "widthPct": 81.25,
+      "heightPct": 57.895,
+      "pivotMasterPx": [
+        480,
+        1045
+      ],
+      "pivotLocalPx": [
+        371,
+        582
+      ],
+      "transformOrigin": "47.56% 88.18%"
+    },
+    {
+      "name": "bandana",
+      "png": "tp-mascot-bandana.png",
+      "webp": "tp-mascot-bandana.webp",
+      "zIndex": 50,
+      "parent": "body",
+      "width": 495,
+      "height": 246,
+      "x": 178,
+      "y": 517,
+      "leftPct": 18.542,
+      "topPct": 45.351,
+      "widthPct": 51.562,
+      "heightPct": 21.579,
+      "pivotMasterPx": [
+        424,
+        608
+      ],
+      "pivotLocalPx": [
+        246,
+        91
+      ],
+      "transformOrigin": "49.7% 36.99%"
+    },
+    {
+      "name": "head",
+      "png": "tp-mascot-head.png",
+      "webp": "tp-mascot-head.webp",
+      "zIndex": 60,
+      "parent": "body",
+      "width": 660,
+      "height": 630,
+      "x": 86,
+      "y": 55,
+      "leftPct": 8.958,
+      "topPct": 4.825,
+      "widthPct": 68.75,
+      "heightPct": 55.263,
+      "pivotMasterPx": [
+        424,
+        578
+      ],
+      "pivotLocalPx": [
+        338,
+        523
+      ],
+      "transformOrigin": "51.21% 83.02%"
+    },
+    {
+      "name": "ear-l",
+      "png": "tp-mascot-ear-l.png",
+      "webp": "tp-mascot-ear-l.webp",
+      "zIndex": 65,
+      "parent": "head",
+      "width": 234,
+      "height": 345,
+      "x": 88,
+      "y": 99,
+      "leftPct": 9.167,
+      "topPct": 8.684,
+      "widthPct": 24.375,
+      "heightPct": 30.263,
+      "pivotMasterPx": [
+        252,
+        178
+      ],
+      "pivotLocalPx": [
+        164,
+        79
+      ],
+      "transformOrigin": "70.09% 22.9%"
+    },
+    {
+      "name": "ear-r",
+      "png": "tp-mascot-ear-r.png",
+      "webp": "tp-mascot-ear-r.webp",
+      "zIndex": 65,
+      "parent": "head",
+      "width": 234,
+      "height": 354,
+      "x": 575,
+      "y": 162,
+      "leftPct": 59.896,
+      "topPct": 14.211,
+      "widthPct": 24.375,
+      "heightPct": 31.053,
+      "pivotMasterPx": [
+        632,
+        198
+      ],
+      "pivotLocalPx": [
+        57,
+        36
+      ],
+      "transformOrigin": "24.36% 10.17%"
+    },
+    {
+      "name": "eyes-closed",
+      "png": "tp-mascot-eyes-closed.png",
+      "webp": "tp-mascot-eyes-closed.webp",
+      "zIndex": 70,
+      "parent": "head",
+      "width": 360,
+      "height": 168,
+      "x": 246,
+      "y": 208,
+      "leftPct": 25.625,
+      "topPct": 18.246,
+      "widthPct": 37.5,
+      "heightPct": 14.737,
+      "pivotMasterPx": [
+        426,
+        292
+      ],
+      "pivotLocalPx": [
+        180,
+        84
+      ],
+      "transformOrigin": "50% 50%"
+    },
+    {
+      "name": "eyes-open",
+      "png": "tp-mascot-eyes-open.png",
+      "webp": "tp-mascot-eyes-open.webp",
+      "zIndex": 70,
+      "parent": "head",
+      "width": 360,
+      "height": 168,
+      "x": 246,
+      "y": 208,
+      "leftPct": 25.625,
+      "topPct": 18.246,
+      "widthPct": 37.5,
+      "heightPct": 14.737,
+      "pivotMasterPx": [
+        426,
+        292
+      ],
+      "pivotLocalPx": [
+        180,
+        84
+      ],
+      "transformOrigin": "50% 50%"
+    },
+    {
+      "name": "tongue",
+      "png": "tp-mascot-tongue.png",
+      "webp": "tp-mascot-tongue.webp",
+      "zIndex": 75,
+      "parent": "head",
+      "width": 204,
+      "height": 216,
+      "x": 269,
+      "y": 431,
+      "leftPct": 28.021,
+      "topPct": 37.807,
+      "widthPct": 21.25,
+      "heightPct": 18.947,
+      "pivotMasterPx": [
+        386,
+        472
+      ],
+      "pivotLocalPx": [
+        117,
+        41
+      ],
+      "transformOrigin": "57.35% 18.98%"
+    }
+  ],
+  "expressions": [
+    {
+      "name": "default",
+      "png": "tp-mascot-golden-master.png",
+      "webp": "tp-mascot-golden-master.webp",
+      "width": 960,
+      "height": 1140
+    },
+    {
+      "name": "happy",
+      "png": "expressions/tp-mascot-expr-happy.png",
+      "webp": "expressions/tp-mascot-expr-happy.webp",
+      "width": 960,
+      "height": 1140
+    },
+    {
+      "name": "curious",
+      "png": "expressions/tp-mascot-expr-curious.png",
+      "webp": "expressions/tp-mascot-expr-curious.webp",
+      "width": 960,
+      "height": 1140
+    },
+    {
+      "name": "calm",
+      "png": "expressions/tp-mascot-expr-calm.png",
+      "webp": "expressions/tp-mascot-expr-calm.webp",
+      "width": 960,
+      "height": 1140
+    }
+  ],
+  "sequences": {
+    "blink": {
+      "fps": 16,
+      "frameSize": [
+        360,
+        168
+      ],
+      "canvasOffset": [
+        246,
+        208
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "png": "sequences/blink/tp-mascot-blink-01.png",
+          "webp": "sequences/blink/tp-mascot-blink-01.webp",
+          "state": "Open"
+        },
+        {
+          "frame": 2,
+          "png": "sequences/blink/tp-mascot-blink-02.png",
+          "webp": "sequences/blink/tp-mascot-blink-02.webp",
+          "state": "Closing (65% open)"
+        },
+        {
+          "frame": 3,
+          "png": "sequences/blink/tp-mascot-blink-03.png",
+          "webp": "sequences/blink/tp-mascot-blink-03.webp",
+          "state": "Almost closed (25% open)"
+        },
+        {
+          "frame": 4,
+          "png": "sequences/blink/tp-mascot-blink-04.png",
+          "webp": "sequences/blink/tp-mascot-blink-04.webp",
+          "state": "Closed"
+        },
+        {
+          "frame": 5,
+          "png": "sequences/blink/tp-mascot-blink-05.png",
+          "webp": "sequences/blink/tp-mascot-blink-05.webp",
+          "state": "Reopening (55% open)"
+        }
+      ]
+    },
+    "tailWag": {
+      "fps": 12,
+      "frameSize": [
+        280,
+        320
+      ],
+      "pivotLocalPx": [
+        96,
+        232
+      ],
+      "frames": [
+        {
+          "frame": 1,
+          "angleDeg": -9,
+          "png": "sequences/tail-wag/tp-mascot-tail-wag-01.png",
+          "webp": "sequences/tail-wag/tp-mascot-tail-wag-01.webp",
+          "pivotLocalPx": [
+            96,
+            232
+          ]
+        },
+        {
+          "frame": 2,
+          "angleDeg": -3,
+          "png": "sequences/tail-wag/tp-mascot-tail-wag-02.png",
+          "webp": "sequences/tail-wag/tp-mascot-tail-wag-02.webp",
+          "pivotLocalPx": [
+            96,
+            232
+          ]
+        },
+        {
+          "frame": 3,
+          "angleDeg": 4,
+          "png": "sequences/tail-wag/tp-mascot-tail-wag-03.png",
+          "webp": "sequences/tail-wag/tp-mascot-tail-wag-03.webp",
+          "pivotLocalPx": [
+            96,
+            232
+          ]
+        },
+        {
+          "frame": 4,
+          "angleDeg": 11,
+          "png": "sequences/tail-wag/tp-mascot-tail-wag-04.png",
+          "webp": "sequences/tail-wag/tp-mascot-tail-wag-04.webp",
+          "pivotLocalPx": [
+            96,
+            232
+          ]
+        },
+        {
+          "frame": 5,
+          "angleDeg": 5,
+          "png": "sequences/tail-wag/tp-mascot-tail-wag-05.png",
+          "webp": "sequences/tail-wag/tp-mascot-tail-wag-05.webp",
+          "pivotLocalPx": [
+            96,
+            232
+          ]
+        },
+        {
+          "frame": 6,
+          "angleDeg": -4,
+          "png": "sequences/tail-wag/tp-mascot-tail-wag-06.png",
+          "webp": "sequences/tail-wag/tp-mascot-tail-wag-06.webp",
+          "pivotLocalPx": [
+            96,
+            232
+          ]
+        }
+      ]
+    },
+    "breathing": {
+      "fps": 3,
+      "frameSize": [
+        960,
+        1140
+      ],
+      "loopDurationSec": 2.4,
+      "frames": [
+        {
+          "frame": 1,
+          "phase": 0.0,
+          "png": "sequences/breathing/tp-mascot-breath-01.png",
+          "webp": "sequences/breathing/tp-mascot-breath-01.webp"
+        },
+        {
+          "frame": 2,
+          "phase": 0.167,
+          "png": "sequences/breathing/tp-mascot-breath-02.png",
+          "webp": "sequences/breathing/tp-mascot-breath-02.webp"
+        },
+        {
+          "frame": 3,
+          "phase": 0.333,
+          "png": "sequences/breathing/tp-mascot-breath-03.png",
+          "webp": "sequences/breathing/tp-mascot-breath-03.webp"
+        },
+        {
+          "frame": 4,
+          "phase": 0.5,
+          "png": "sequences/breathing/tp-mascot-breath-04.png",
+          "webp": "sequences/breathing/tp-mascot-breath-04.webp"
+        },
+        {
+          "frame": 5,
+          "phase": 0.667,
+          "png": "sequences/breathing/tp-mascot-breath-05.png",
+          "webp": "sequences/breathing/tp-mascot-breath-05.webp"
+        },
+        {
+          "frame": 6,
+          "phase": 0.833,
+          "png": "sequences/breathing/tp-mascot-breath-06.png",
+          "webp": "sequences/breathing/tp-mascot-breath-06.webp"
+        }
+      ]
+    }
+  },
+  "svg": [
+    "svg/tp-logo-paw.svg",
+    "svg/tp-decor-paw-float.svg",
+    "svg/tp-decor-botanical-l.svg",
+    "svg/tp-decor-botanical-r.svg"
+  ],
+  "pivotGuide": "tp-mascot-rig-pivots-guide.png"
+}

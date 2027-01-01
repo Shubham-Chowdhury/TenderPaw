@@ -1,0 +1,9 @@
+<svg id="tp-logo-paw" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 58" width="44" height="40" fill="none">
+  <g class="paw-stroke-group" stroke="#174A43" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" fill="#174A43" fill-opacity="0">
+    <path class="paw-path" d="M32 27.5C24.2 27.5 17.5 34.4 17.5 41.8C17.5 46.8 21.1 50 25.4 50C28.2 50 30.1 48.6 32 48.6C33.9 48.6 35.8 50 38.6 50C42.9 50 46.5 46.8 46.5 41.8C46.5 34.4 39.8 27.5 32 27.5Z" />
+    <ellipse class="paw-path" cx="12.5" cy="24.5" rx="5.2" ry="7.2" transform="rotate(-22 12.5 24.5)" />
+    <ellipse class="paw-path" cx="24.5" cy="14.5" rx="5.4" ry="7.8" transform="rotate(-8 24.5 14.5)" />
+    <ellipse class="paw-path" cx="39.5" cy="14.5" rx="5.4" ry="7.8" transform="rotate(8 39.5 14.5)" />
+    <ellipse class="paw-path" cx="51.5" cy="24.5" rx="5.2" ry="7.2" transform="rotate(22 51.5 24.5)" />
+  </g>
+</svg>
